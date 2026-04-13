@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Herramienta 1 · Video UAV + SRT DJI</title>
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+
+  <style>
+    :root{
+      --bg:#eef3f6;
+      --panel:#ffffff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --line:#d9e2ea;
+      --primary:#0f172a;
+      --accent:#1d4ed8;
+      --success:#166534;
+      --shadow:0 10px 28px rgba(15,23,42,.08);
+      --radius:20px;
+    }
+
+    *{box-sizing:border-box}
+
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+      color:var(--text);
+      background:linear-gradient(180deg,#eef3f6 0%,#f7fafc 100%);
+    }
+
+    .app{
+      width:min(98vw,1850px);
+      margin:0 auto;
+      padding:14px;
+    }
+
+    .topbar,
+    .card{
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+    }
+
+    .topbar{
+      padding:18px 22px;
+      margin-bottom:14px;
+      display:grid;
+      grid-template-columns:minmax(0,1fr) auto;
+      gap:16px;
+      align-items:center;
+    }
+
+    .kicker{
+      font-size:12px;
+      text-transform:uppercase;
+      letter-spacing:.18em;
+      color:var(--accent);
+      font-weight:800;
+      margin-bottom:6px;
+    }
+
+    h1{
+      margin:0 0 8px;
+      font-size:34px;
+      line-height:1.05;
+    }
+
+    .subtitle{
+      margin:0;
+      color:var(--muted);
+      font-size:15px;
+      max-width:1000px;
+    }
+
+    .top-actions{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+      align-items:center;
+    }
+
+    .chip{
+      border:1px solid var(--line);
+      background:#f8fbff;
+      color:var(--muted);
+      padding:10px 14px;
+      border-radius:999px;
+      font-size:13px;
+      font-weight:700;
+      white-space:nowrap;
+    }
+
+    .layout{
+      display:grid;
+      grid-template-columns: 1.18fr 1fr;
+      gap:14px;
+      align-items:start;
+    }
+
+    .card{
+      padding:12px;
+    }
+
+    .section-title{
+      margin:0 0 10px;
+      font-size:18px;
+      font-weight:800;
+    }
+
+    .video-shell{
+      display:grid;
+      gap:12px;
+    }
+
+    .video-wrap{
+      background:#000;
+      border-radius:18px;
+      overflow:hidden;
+      aspect-ratio:16/9;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      border:1px solid #0b1220;
+    }
+
+    video{
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      display:block;
+      background:#000;
+    }
+
+    .toolbar{
+      display:grid;
+      gap:10px;
+    }
+
+    .row{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      align-items:center;
+    }
+
+    .field{
+      display:grid;
+      gap:6px;
+      min-width:220px;
+      flex:1 1 260px;
+    }
+
+    label{
+      font-size:12px;
+      color:var(--muted);
+      font-weight:700;
+    }
+
+    input[type="file"],
+    select,
+    textarea,
+    button{
+      font:inherit;
+    }
+
+    input[type="file"],
+    select,
+    textarea{
+      width:100%;
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:#fff;
+      padding:10px 12px;
+      color:var(--text);
+    }
+
+    textarea{
+      resize:vertical;
+      min-height:84px;
+    }
+
+    button{
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:#fff;
+      padding:10px 14px;
+      cursor:pointer;
+      color:var(--text);
+      font-weight:700;
+      transition:.15s ease;
+    }
+
+    button:hover{transform:translateY(-1px)}
+
+    button.primary{
+      background:var(--primary);
+      border-color:var(--primary);
+      color:#fff;
+    }
+
+    button.success{
+      background:var(--success);
+      border-color:var(--success);
+      color:#fff;
+    }
+
+    input[type="range"]{
+      width:100%;
+      accent-color:#2563eb;
+    }
+
+    .meta-strip{
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:10px;
+    }
+
+    .meta-box{
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:10px 12px;
+      background:#fafcff;
+      min-height:74px;
+    }
+
+    .meta-label{
+      font-size:12px;
+      color:var(--muted);
+      margin-bottom:4px;
+      font-weight:700;
+    }
+
+    .meta-value{
+      font-size:14px;
+      font-weight:700;
+      word-break:break-word;
+    }
+
+    .status{
+      color:var(--muted);
+      font-size:13px;
+      min-height:20px;
+    }
+
+    .right-col{
+      display:grid;
+      gap:10px;
+      align-content:start;
+    }
+
+    .map-shell{
+      position:relative;
+    }
+
+    .map-floating-control{
+      position:absolute;
+      top:12px;
+      right:12px;
+      z-index:1000;
+      width:220px;
+    }
+
+    .map-floating-control select{
+      width:100%;
+      background:rgba(255,255,255,.95);
+      backdrop-filter:blur(4px);
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:10px 12px;
+      box-shadow:0 8px 18px rgba(15,23,42,.12);
+    }
+
+    #map{
+      width:100%;
+      height:430px;
+      border-radius:18px;
+      overflow:hidden;
+      border:1px solid var(--line);
+    }
+
+    .obs-list{
+      display:grid;
+      gap:10px;
+      margin-top:10px;
+      max-height:220px;
+      overflow:auto;
+    }
+
+    .obs-item{
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:#fafcff;
+      padding:12px;
+    }
+
+    .obs-item strong{
+      display:block;
+      margin-bottom:4px;
+    }
+
+    .obs-sub{
+      font-size:12px;
+      color:var(--muted);
+    }
+
+    .telemetry-grid{
+      display:grid;
+      grid-template-columns:repeat(6,minmax(0,1fr));
+      gap:10px;
+    }
+
+    .airplane-icon{
+      background:transparent;
+      border:none;
+    }
+
+    .airplane-wrap{
+      width:30px;
+      height:30px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      transform-origin:center center;
+      will-change:transform;
+    }
+
+    .airplane-svg{
+      display:block;
+      filter:drop-shadow(0 0 3px rgba(0,0,0,.75));
+    }
+
+    @media (max-width: 1300px){
+      .layout{
+        grid-template-columns:1fr;
+      }
+      .telemetry-grid,
+      .meta-strip{
+        grid-template-columns:repeat(2,minmax(0,1fr));
+      }
+      .topbar{
+        grid-template-columns:1fr;
+      }
+      .top-actions{
+        justify-content:flex-start;
+      }
+    }
+
+    @media (max-width: 760px){
+      h1{font-size:26px}
+      .telemetry-grid,
+      .meta-strip{
+        grid-template-columns:1fr;
+      }
+      .app{
+        width:min(100vw,1850px);
+        padding:8px;
+      }
+      .map-floating-control{
+        width:190px;
+      }
+      #map{
+        height:360px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="topbar">
+      <div>
+        <div class="kicker">Herramienta 1 · Video UAV + SRT DJI</div>
+        <h1>Visor de trayectorias, telemetría y observaciones</h1>
+        <p class="subtitle">
+          Reproduce video UAV, interpreta telemetría SRT de DJI, dibuja la ruta en el mapa,
+          sigue la posición del dron y documenta observaciones geográficas.
+        </p>
+      </div>
+      <div class="top-actions">
+        <div class="chip">SeCIHTI</div>
+        <div class="chip">Video + SRT</div>
+        <div class="chip">Monitoreo forestal</div>
+      </div>
+    </section>
+
+    <section class="layout">
+      <div class="card">
+        <h2 class="section-title">Video</h2>
+
+        <div class="video-shell">
+          <div class="video-wrap">
+            <video id="video" controls></video>
+          </div>
+
+          <div class="toolbar">
+            <div class="row">
+              <div class="field">
+                <label for="videoInput">Archivo de video</label>
+                <input id="videoInput" type="file" accept="video/*">
+              </div>
+              <div class="field">
+                <label for="srtInput">Archivo SRT DJI</label>
+                <input id="srtInput" type="file" accept=".srt">
+              </div>
+            </div>
+
+            <input id="timeline" type="range" min="0" max="1000" value="0">
+
+            <div class="row">
+              <button id="back5">-5 s</button>
+              <button id="playPause" class="primary">Reproducir / Pausar</button>
+              <button id="fwd5">+5 s</button>
+              <button id="followBtn">Seguir vuelo: Sí</button>
+            </div>
+
+            <div class="status" id="videoStatus">Carga el video y el archivo SRT para iniciar.</div>
+
+            <div class="meta-strip">
+              <div class="meta-box">
+                <div class="meta-label">Video cargado</div>
+                <div class="meta-value" id="videoName">Sin archivo</div>
+              </div>
+              <div class="meta-box">
+                <div class="meta-label">SRT cargado</div>
+                <div class="meta-value" id="srtName">Sin archivo</div>
+              </div>
+              <div class="meta-box">
+                <div class="meta-label">Registros leídos</div>
+                <div class="meta-value" id="recordCount">0</div>
+              </div>
+              <div class="meta-box">
+                <div class="meta-label">Estado</div>
+                <div class="meta-value" id="syncMode">Esperando archivos</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-col">
+        <div class="card">
+          <h2 class="section-title">Mapa sincronizado</h2>
+          <div class="map-shell">
+            <div class="map-floating-control">
+              <select id="basemapSelect">
+                <option value="osm">OpenStreetMap</option>
+                <option value="esri_sat">Esri World Imagery</option>
+              </select>
+            </div>
+            <div id="map"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">Observaciones</h2>
+          <label for="obsText">Nota de observación</label>
+          <textarea id="obsText" placeholder="Ejemplo: árbol desvitalizado, suelo expuesto, plaga, sitio de interés"></textarea>
+          <div class="row" style="margin-top:10px;">
+            <button id="addObsBtn" class="success" disabled>Agregar observación</button>
+            <button id="exportObsBtn" disabled>Exportar GeoJSON</button>
+          </div>
+          <div class="obs-list" id="obsList"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">Telemetría</h2>
+          <div class="telemetry-grid">
+            <div class="meta-box"><div class="meta-label">Tiempo video</div><div class="meta-value" id="tVideo">-</div></div>
+            <div class="meta-box"><div class="meta-label">Tiempo vuelo</div><div class="meta-value" id="tFlight">-</div></div>
+            <div class="meta-box"><div class="meta-label">Latitud</div><div class="meta-value" id="tLat">-</div></div>
+            <div class="meta-box"><div class="meta-label">Longitud</div><div class="meta-value" id="tLon">-</div></div>
+            <div class="meta-box"><div class="meta-label">Altura relativa</div><div class="meta-value" id="tRelAlt">-</div></div>
+            <div class="meta-box"><div class="meta-label">Altura absoluta</div><div class="meta-value" id="tAbsAlt">-</div></div>
+            <div class="meta-box"><div class="meta-label">Yaw</div><div class="meta-value" id="tYaw">-</div></div>
+            <div class="meta-box"><div class="meta-label">Pitch</div><div class="meta-value" id="tPitch">-</div></div>
+            <div class="meta-box"><div class="meta-label">Roll</div><div class="meta-value" id="tRoll">-</div></div>
+            <div class="meta-box"><div class="meta-label">Seguimiento</div><div class="meta-value" id="tMode">Automático</div></div>
+            <div class="meta-box"><div class="meta-label">Registros</div><div class="meta-value" id="tRecords">0</div></div>
+            <div class="meta-box"><div class="meta-label">Mapa base</div><div class="meta-value" id="tBasemap">OpenStreetMap</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    const state = {
+      telemetry: [],
+      observations: [],
+      followFlight: true,
+      map: null,
+      routeLayerHalo: null,
+      routeLayer: null,
+      marker: null,
+      obsLayer: null,
+      videoReady: false,
+      srtReady: false,
+      baseLayers: {},
+      activeBaseLayer: null,
+    };
+
+    const el = {
+      videoInput: document.getElementById('videoInput'),
+      srtInput: document.getElementById('srtInput'),
+      video: document.getElementById('video'),
+      timeline: document.getElementById('timeline'),
+      playPause: document.getElementById('playPause'),
+      back5: document.getElementById('back5'),
+      fwd5: document.getElementById('fwd5'),
+      followBtn: document.getElementById('followBtn'),
+      addObsBtn: document.getElementById('addObsBtn'),
+      exportObsBtn: document.getElementById('exportObsBtn'),
+      obsText: document.getElementById('obsText'),
+      obsList: document.getElementById('obsList'),
+      videoStatus: document.getElementById('videoStatus'),
+      videoName: document.getElementById('videoName'),
+      srtName: document.getElementById('srtName'),
+      recordCount: document.getElementById('recordCount'),
+      syncMode: document.getElementById('syncMode'),
+      tVideo: document.getElementById('tVideo'),
+      tFlight: document.getElementById('tFlight'),
+      tLat: document.getElementById('tLat'),
+      tLon: document.getElementById('tLon'),
+      tRelAlt: document.getElementById('tRelAlt'),
+      tAbsAlt: document.getElementById('tAbsAlt'),
+      tYaw: document.getElementById('tYaw'),
+      tPitch: document.getElementById('tPitch'),
+      tRoll: document.getElementById('tRoll'),
+      tMode: document.getElementById('tMode'),
+      tRecords: document.getElementById('tRecords'),
+      tBasemap: document.getElementById('tBasemap'),
+      basemapSelect: document.getElementById('basemapSelect'),
+    };
+
+    function initMap() {
+      state.map = L.map('map').setView([19.4326, -99.1332], 12);
+
+      state.baseLayers.osm = L.tileLayer(
+        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        { maxZoom: 21, attribution: '&copy; OpenStreetMap contributors' }
+      );
+
+      state.baseLayers.esri_sat = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        { maxZoom: 21, attribution: 'Tiles &copy; Esri' }
+      );
+
+      state.activeBaseLayer = state.baseLayers.osm;
+      state.activeBaseLayer.addTo(state.map);
+
+      state.routeLayerHalo = L.polyline([], {
+        color: '#0f172a',
+        weight: 8,
+        opacity: 0.72
+      }).addTo(state.map);
+
+      state.routeLayer = L.polyline([], {
+        color: '#ffffff',
+        weight: 4,
+        opacity: 0.98
+      }).addTo(state.map);
+
+      const airplaneIcon = L.divIcon({
+        className: 'airplane-icon',
+        html: `
+          <div class="airplane-wrap">
+            <svg class="airplane-svg" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true">
+              <path
+                d="M60 30.5L35.5 22V7.5c0-2.8-2.2-5-5-5s-5 2.2-5 5V22L1 30.5v5l24.5 8.5V58.5c0 2.8 2.2 5 5 5s5-2.2 5-5V44L60 35.5z"
+                fill="#facc15"
+                stroke="#0f172a"
+                stroke-width="3"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+        `,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15]
+      });
+
+      state.marker = L.marker([19.4326, -99.1332], { icon: airplaneIcon }).addTo(state.map);
+      state.obsLayer = L.layerGroup().addTo(state.map);
+    }
+
+    function parseTimecodeToSeconds(str) {
+      const [h, m, rest] = str.split(':');
+      const [s, ms] = rest.split(',');
+      return Number(h) * 3600 + Number(m) * 60 + Number(s) + Number(ms) / 1000;
+    }
+
+    function secondsToTimecode(seconds) {
+      if (!Number.isFinite(seconds)) return '-';
+      const safe = Math.max(0, seconds);
+      const hh = Math.floor(safe / 3600).toString().padStart(2, '0');
+      const mm = Math.floor((safe % 3600) / 60).toString().padStart(2, '0');
+      const ss = Math.floor(safe % 60).toString().padStart(2, '0');
+      return `${hh}:${mm}:${ss}`;
+    }
+
+    function extractFlightTimestamp(text) {
+      const patterns = [
+        /(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?)/,
+        /(\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?)/
+      ];
+      for (const pattern of patterns) {
+        const match = text.match(pattern);
+        if (match) return match[1];
+      }
+      return null;
+    }
+
+    function parseDJISRT(content) {
+      const blocks = content.replace(/\r/g, '').trim().split(/\n\s*\n/);
+      const records = [];
+
+      for (const block of blocks) {
+        const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) continue;
+
+        const timeLine = lines.find(line => line.includes('-->'));
+        if (!timeLine) continue;
+
+        const [startStr, endStr] = timeLine.split('-->').map(s => s.trim());
+        const startSec = parseTimecodeToSeconds(startStr);
+        const endSec = parseTimecodeToSeconds(endStr);
+        const body = lines.slice(lines.indexOf(timeLine) + 1).join(' ');
+
+        const latMatch = body.match(/\[latitude:\s*(-?\d+(?:\.\d+)?)\]/i);
+        const lonMatch = body.match(/\[longitude:\s*(-?\d+(?:\.\d+)?)\]/i);
+        const relAbsMatch = body.match(/\[rel_alt:\s*(-?\d+(?:\.\d+)?)\s+abs_alt:\s*(-?\d+(?:\.\d+)?)\]/i);
+        const attitudeMatch = body.match(/\[gb_yaw:\s*(-?\d+(?:\.\d+)?)\s+gb_pitch:\s*(-?\d+(?:\.\d+)?)\s+gb_roll:\s*(-?\d+(?:\.\d+)?)\]/i);
+        const flightTimestamp = extractFlightTimestamp(body);
+
+        const lat = latMatch ? parseFloat(latMatch[1]) : null;
+        const lon = lonMatch ? parseFloat(lonMatch[1]) : null;
+        const relAlt = relAbsMatch ? parseFloat(relAbsMatch[1]) : null;
+        const absAlt = relAbsMatch ? parseFloat(relAbsMatch[2]) : null;
+        const yaw = attitudeMatch ? parseFloat(attitudeMatch[1]) : null;
+        const pitch = attitudeMatch ? parseFloat(attitudeMatch[2]) : null;
+        const roll = attitudeMatch ? parseFloat(attitudeMatch[3]) : null;
+
+        if (
+          lat == null ||
+          lon == null ||
+          !Number.isFinite(lat) ||
+          !Number.isFinite(lon) ||
+          Math.abs(lat) > 90 ||
+          Math.abs(lon) > 180
+        ) continue;
+
+        records.push({
+          startSec,
+          endSec,
+          lat,
+          lon,
+          relAlt,
+          absAlt,
+          yaw,
+          pitch,
+          roll,
+          flightTimestamp,
+          raw: body,
+        });
+      }
+
+      records.sort((a, b) => a.startSec - b.startSec);
+      return records;
+    }
+
+    function drawTelemetry() {
+      if (!state.telemetry.length) return;
+      const latlngs = state.telemetry.map(r => [r.lat, r.lon]);
+      state.routeLayerHalo.setLatLngs(latlngs);
+      state.routeLayer.setLatLngs(latlngs);
+      state.marker.setLatLng(latlngs[0]);
+      state.map.fitBounds(state.routeLayer.getBounds(), { padding: [30, 30] });
+    }
+
+    function findTelemetryByVideoTime(videoTime) {
+      const data = state.telemetry;
+      if (!data.length) return null;
+
+      let low = 0;
+      let high = data.length - 1;
+
+      while (low <= high) {
+        const mid = Math.floor((low + high) / 2);
+        if (data[mid].startSec < videoTime) low = mid + 1;
+        else high = mid - 1;
+      }
+
+      const idx = Math.max(0, low - 1);
+      return data[idx] || data[0];
+    }
+
+    function updateTelemetryUI(record, currentTime) {
+      el.tVideo.textContent = secondsToTimecode(currentTime);
+      el.tFlight.textContent = record?.flightTimestamp || '-';
+      el.tLat.textContent = record?.lat?.toFixed(6) ?? '-';
+      el.tLon.textContent = record?.lon?.toFixed(6) ?? '-';
+      el.tRelAlt.textContent = record?.relAlt != null ? `${record.relAlt.toFixed(2)} m` : '-';
+      el.tAbsAlt.textContent = record?.absAlt != null ? `${record.absAlt.toFixed(2)} m` : '-';
+      el.tYaw.textContent = record?.yaw != null ? `${record.yaw.toFixed(2)}°` : '-';
+      el.tPitch.textContent = record?.pitch != null ? `${record.pitch.toFixed(2)}°` : '-';
+      el.tRoll.textContent = record?.roll != null ? `${record.roll.toFixed(2)}°` : '-';
+      el.tMode.textContent = state.followFlight ? 'Automático' : 'Manual';
+      el.tRecords.textContent = String(state.telemetry.length);
+      el.tBasemap.textContent =
+        el.basemapSelect.options[el.basemapSelect.selectedIndex]?.text || 'OpenStreetMap';
+
+      if (!record) return;
+
+      const latlng = [record.lat, record.lon];
+      state.marker.setLatLng(latlng);
+
+      const iconRoot = state.marker.getElement();
+      if (iconRoot) {
+        const planeWrap = iconRoot.querySelector('.airplane-wrap');
+        if (planeWrap) {
+          planeWrap.style.transform = `rotate(${(record.yaw || 0) - 90}deg)`;
+        }
+      }
+
+      if (state.followFlight) {
+        state.map.panTo(latlng, { animate: true, duration: 0.25 });
+      }
+    }
+
+    function refreshFromVideo() {
+      if (!state.telemetry.length) return;
+
+      const currentTime = el.video.currentTime || 0;
+      const record = findTelemetryByVideoTime(currentTime);
+      updateTelemetryUI(record, currentTime);
+
+      if (el.video.duration && Number.isFinite(el.video.duration)) {
+        el.timeline.value = Math.round((currentTime / el.video.duration) * 1000);
+      }
+
+      el.videoStatus.textContent =
+        `Tiempo actual: ${secondsToTimecode(currentTime)} | Registros SRT: ${state.telemetry.length}`;
+    }
+
+    function rebuildObservationList() {
+      el.obsList.innerHTML = '';
+      if (!state.observations.length) {
+        el.obsList.innerHTML = '<div class="obs-sub">Aún no hay observaciones.</div>';
+        return;
+      }
+
+      state.observations.forEach((obs, index) => {
+        const div = document.createElement('div');
+        div.className = 'obs-item';
+        div.innerHTML = `
+          <strong>${obs.note || 'Observación'}</strong>
+          <div class="obs-sub">#${index + 1} · ${secondsToTimecode(obs.videoTime)} · ${obs.lat.toFixed(6)}, ${obs.lon.toFixed(6)}</div>
+          <div class="obs-sub">${obs.flightTimestamp || 'Sin tiempo de vuelo'}</div>
+        `;
+        el.obsList.appendChild(div);
+      });
+    }
+
+    function redrawObservationMarkers() {
+      state.obsLayer.clearLayers();
+      state.observations.forEach(obs => {
+        L.circleMarker([obs.lat, obs.lon], {
+          radius: 6,
+          color: '#dc2626',
+          fillColor: '#f97316',
+          fillOpacity: 0.95,
+          weight: 2,
+        })
+        .bindPopup(
+          `<strong>${obs.note || 'Observación'}</strong><br>${secondsToTimecode(obs.videoTime)}<br>${obs.lat.toFixed(6)}, ${obs.lon.toFixed(6)}`
+        )
+        .addTo(state.obsLayer);
+      });
+    }
+
+    function exportObservationsGeoJSON() {
+      const features = state.observations.map((obs, i) => ({
+        type: 'Feature',
+        geometry: {
+          type: 'Point',
+          coordinates: [obs.lon, obs.lat]
+        },
+        properties: {
+          id: i + 1,
+          note: obs.note,
+          videoTime: obs.videoTime,
+          videoTimeHMS: secondsToTimecode(obs.videoTime),
+          flightTimestamp: obs.flightTimestamp,
+          relAlt: obs.relAlt,
+          absAlt: obs.absAlt,
+          yaw: obs.yaw,
+          pitch: obs.pitch,
+          roll: obs.roll,
+        }
+      }));
+
+      const geojson = {
+        type: 'FeatureCollection',
+        features
+      };
+
+      const blob = new Blob([JSON.stringify(geojson, null, 2)], {
+        type: 'application/geo+json'
+      });
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'observaciones_uav.geojson';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    el.videoInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      el.video.src = URL.createObjectURL(file);
+      el.videoName.textContent = file.name;
+      state.videoReady = true;
+      el.syncMode.textContent = state.srtReady ? 'Video + SRT listos' : 'Video listo; falta SRT';
+      el.addObsBtn.disabled = !(state.videoReady && state.srtReady);
+    });
+
+    el.srtInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      const text = await file.text();
+      const records = parseDJISRT(text);
+
+      state.telemetry = records;
+      state.srtReady = records.length > 0;
+
+      el.srtName.textContent = file.name;
+      el.recordCount.textContent = String(records.length);
+      el.tRecords.textContent = String(records.length);
+      el.syncMode.textContent = state.videoReady ? 'Video + SRT listos' : 'SRT listo; falta video';
+
+      drawTelemetry();
+
+      el.addObsBtn.disabled = !(state.videoReady && state.srtReady);
+      el.exportObsBtn.disabled = state.observations.length === 0;
+      el.videoStatus.textContent = records.length
+        ? `SRT leído correctamente. Registros válidos: ${records.length}`
+        : 'No se encontraron registros válidos en el SRT.';
+    });
+
+    el.video.addEventListener('loadedmetadata', () => {
+      el.videoStatus.textContent = `Duración del video: ${secondsToTimecode(el.video.duration)}`;
+      el.addObsBtn.disabled = !(state.videoReady && state.srtReady);
+    });
+
+    el.video.addEventListener('timeupdate', refreshFromVideo);
+    el.video.addEventListener('seeked', refreshFromVideo);
+
+    el.timeline.addEventListener('input', () => {
+      if (!el.video.duration || !Number.isFinite(el.video.duration)) return;
+      const t = (Number(el.timeline.value) / 1000) * el.video.duration;
+      el.video.currentTime = t;
+    });
+
+    el.playPause.addEventListener('click', () => {
+      if (!el.video.src) return;
+      if (el.video.paused) el.video.play();
+      else el.video.pause();
+    });
+
+    el.back5.addEventListener('click', () => {
+      el.video.currentTime = Math.max(0, (el.video.currentTime || 0) - 5);
+    });
+
+    el.fwd5.addEventListener('click', () => {
+      el.video.currentTime = Math.min(el.video.duration || 0, (el.video.currentTime || 0) + 5);
+    });
+
+    el.followBtn.addEventListener('click', () => {
+      state.followFlight = !state.followFlight;
+      el.followBtn.textContent = `Seguir vuelo: ${state.followFlight ? 'Sí' : 'No'}`;
+      el.tMode.textContent = state.followFlight ? 'Automático' : 'Manual';
+    });
+
+    function setBasemap(type) {
+      if (state.activeBaseLayer) {
+        state.map.removeLayer(state.activeBaseLayer);
+      }
+      state.activeBaseLayer = type === 'esri_sat' ? state.baseLayers.esri_sat : state.baseLayers.osm;
+      state.activeBaseLayer.addTo(state.map);
+      el.tBasemap.textContent =
+        el.basemapSelect.options[el.basemapSelect.selectedIndex]?.text || 'OpenStreetMap';
+    }
+
+    el.basemapSelect.addEventListener('change', () => setBasemap(el.basemapSelect.value));
+
+    el.addObsBtn.addEventListener('click', () => {
+      if (!state.telemetry.length) return;
+      const record = findTelemetryByVideoTime(el.video.currentTime || 0);
+      if (!record) return;
+
+      const obs = {
+        note: el.obsText.value.trim() || 'Observación',
+        videoTime: el.video.currentTime || 0,
+        flightTimestamp: record.flightTimestamp,
+        lat: record.lat,
+        lon: record.lon,
+        relAlt: record.relAlt,
+        absAlt: record.absAlt,
+        yaw: record.yaw,
+        pitch: record.pitch,
+        roll: record.roll,
+      };
+
+      state.observations.push(obs);
+      el.obsText.value = '';
+      rebuildObservationList();
+      redrawObservationMarkers();
+      el.exportObsBtn.disabled = false;
+    });
+
+    el.exportObsBtn.addEventListener('click', exportObservationsGeoJSON);
+
+    initMap();
+    rebuildObservationList();
+  </script>
+</body>
+</html>
